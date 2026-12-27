@@ -721,14 +721,43 @@ function formatDateTime(date) {
     });
 }
 
-function formatTime(date) {
+// ==========================================
+// HOURLY LABELS
+// ==========================================
 
-    return date.toLocaleTimeString("en-GB", {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: false
+function generateHourlyLabels() {
+
+    return Array.from({ length: 24 }, (_, hour) =>
+        String(hour).padStart(2, "0") + ":00"
+    );
+
+}
+
+// ==========================================
+// GET HOURLY DATA
+// ==========================================
+
+function getHourlyData(records, field) {
+
+    const hourlyData = Array(24).fill(null);
+
+    records.forEach(record => {
+
+        const value = record[field];
+
+        if (value === null || value === undefined) {
+            return;
+        }
+
+        const hour = record.date.getHours();
+
+        // Store the last measurement recorded in each hour
+        hourlyData[hour] = value;
+
     });
+
+    return hourlyData;
+
 }
 
 // ==========================================
@@ -858,6 +887,7 @@ function normalizeRecord(data, key) {
         waterLevel: getWaterLevel(data)
 
     };
+
 }
 
 // ==========================================
@@ -898,9 +928,11 @@ function getFilteredRecords() {
             record.date >= start &&
             record.date < end
         );
+
     }
 
     return [];
+
 }
 
 // ==========================================
@@ -934,6 +966,7 @@ function updateFilterInfo(records) {
                 }) + ".";
 
         }
+
     }
 
     if (records.length === 0) {
@@ -942,6 +975,7 @@ function updateFilterInfo(records) {
             " No measurement records found for this period.";
 
     }
+
 }
 
 // ==========================================
@@ -971,6 +1005,7 @@ function updateSummary(records) {
 
     document.getElementById("lastMeasurement").textContent =
         formatDateTime(sorted[sorted.length - 1].date);
+
 }
 
 // ==========================================
@@ -982,19 +1017,16 @@ function createLineChart(canvasId, label, records, field, unit) {
     const canvas = document.getElementById(canvasId);
 
     if (chartInstances[canvasId]) {
-
         chartInstances[canvasId].destroy();
-
     }
 
     const sorted = [...records].sort(
         (a, b) => a.date - b.date
     );
 
-    const validRecords = sorted.filter(
-        record => record[field] !== null &&
-                  record[field] !== undefined
-    );
+    const labels = generateHourlyLabels();
+
+    const hourlyData = getHourlyData(sorted, field);
 
     chartInstances[canvasId] = new Chart(canvas, {
 
@@ -1002,17 +1034,13 @@ function createLineChart(canvasId, label, records, field, unit) {
 
         data: {
 
-            labels: validRecords.map(record =>
-                formatTime(record.date)
-            ),
+            labels: labels,
 
             datasets: [{
 
                 label: label,
 
-                data: validRecords.map(record =>
-                    record[field]
-                ),
+                data: hourlyData,
 
                 borderColor: "#0891b2",
 
@@ -1020,13 +1048,15 @@ function createLineChart(canvasId, label, records, field, unit) {
 
                 borderWidth: 2,
 
-                pointRadius: validRecords.length > 300 ? 0 : 2,
+                pointRadius: 3,
 
-                pointHoverRadius: 5,
+                pointHoverRadius: 6,
 
                 fill: true,
 
-                tension: 0.25
+                tension: 0.25,
+
+                spanGaps: false
 
             }]
 
@@ -1056,6 +1086,10 @@ function createLineChart(canvasId, label, records, field, unit) {
 
                         label: function(context) {
 
+                            if (context.parsed.y === null) {
+                                return label + ": No data";
+                            }
+
                             return label + ": " +
                                 context.parsed.y.toFixed(2) +
                                 " " + unit;
@@ -1074,12 +1108,13 @@ function createLineChart(canvasId, label, records, field, unit) {
 
                     title: {
                         display: true,
-                        text: "Measurement Time"
+                        text: "Time (Hour)"
                     },
 
                     ticks: {
-                        maxTicksLimit: 10,
-                        maxRotation: 0
+                        autoSkip: false,
+                        maxRotation: 0,
+                        minRotation: 0
                     }
 
                 },
@@ -1119,8 +1154,22 @@ function createWindDirectionChart(records) {
         (a, b) => a.date - b.date
     );
 
-    const validRecords = sorted.filter(
-        record => record.windDirection !== null
+    const labels = generateHourlyLabels();
+
+    const directionRecords = sorted.map(record => ({
+
+        date: record.date,
+
+        windDirection:
+            record.windDirection !== null
+                ? directionNumbers[record.windDirection]
+                : null
+
+    }));
+
+    const hourlyData = getHourlyData(
+        directionRecords,
+        "windDirection"
     );
 
     chartInstances[canvasId] = new Chart(
@@ -1131,17 +1180,13 @@ function createWindDirectionChart(records) {
 
             data: {
 
-                labels: validRecords.map(record =>
-                    formatTime(record.date)
-                ),
+                labels: labels,
 
                 datasets: [{
 
                     label: "Wind Direction",
 
-                    data: validRecords.map(record =>
-                        directionNumbers[record.windDirection]
-                    ),
+                    data: hourlyData,
 
                     borderColor: "#7c3aed",
 
@@ -1149,13 +1194,15 @@ function createWindDirectionChart(records) {
 
                     borderWidth: 2,
 
-                    pointRadius: validRecords.length > 300 ? 0 : 3,
+                    pointRadius: 3,
 
                     pointHoverRadius: 6,
 
                     fill: false,
 
-                    tension: 0
+                    tension: 0,
+
+                    spanGaps: false
 
                 }]
 
@@ -1186,13 +1233,19 @@ function createWindDirectionChart(records) {
 
                                 const number = context.parsed.y;
 
-                                const name = Object.keys(
-                                    directionNumbers
-                                ).find(key =>
-                                    directionNumbers[key] === number
-                                );
+                                const names = {
+                                    1: "North",
+                                    2: "Northeast",
+                                    3: "East",
+                                    4: "Southeast",
+                                    5: "South",
+                                    6: "Southwest",
+                                    7: "West",
+                                    8: "Northwest"
+                                };
 
-                                return "Wind Direction: " + (name || "--");
+                                return "Wind Direction: " +
+                                    (names[number] || "--");
 
                             }
 
@@ -1208,12 +1261,13 @@ function createWindDirectionChart(records) {
 
                         title: {
                             display: true,
-                            text: "Measurement Time"
+                            text: "Time (Hour)"
                         },
 
                         ticks: {
-                            maxTicksLimit: 10,
-                            maxRotation: 0
+                            autoSkip: false,
+                            maxRotation: 0,
+                            minRotation: 0
                         }
 
                     },
