@@ -6,12 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Historical Monitoring Graphs</title>
 
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 
-    <!-- Date adapter for Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/date-fns@3.6.0/cdn.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3"></script>
+    <!-- Date Adapter -->
+    <script src="https://cdn.jsdelivr.net/npm/date-fns@2.30.0/index.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
 
     <style>
         * {
@@ -21,7 +25,7 @@
         }
 
         body {
-            font-family: Arial, sans-serif;
+            font-family: Arial, Helvetica, sans-serif;
             background: #f1f5f9;
             color: #1e293b;
         }
@@ -42,27 +46,72 @@
             font-size: 14px;
         }
 
-        .status-bar {
+        nav {
+            background: white;
+            padding: 13px 5%;
             display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-top: 18px;
-            font-size: 13px;
+            gap: 25px;
+            border-bottom: 1px solid #e2e8f0;
         }
 
-        .status-indicator {
+        nav a {
+            color: #475569;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        nav a.active {
+            color: #0891b2;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1450px;
+            margin: 25px auto;
+        }
+
+        .section-title {
+            margin: 30px 0 17px;
+        }
+
+        .section-title h2 {
+            font-size: 20px;
+            color: #0f172a;
+            margin-bottom: 5px;
+        }
+
+        .section-title p {
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        /* CONNECTION STATUS */
+
+        .status-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: white;
+            padding: 16px 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            margin-bottom: 22px;
+        }
+
+        .status-left {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
         }
 
         .status-dot {
-            width: 9px;
-            height: 9px;
+            width: 11px;
+            height: 11px;
             border-radius: 50%;
-            background: #f59e0b;
+            background: #94a3b8;
         }
 
         .status-dot.online {
@@ -73,42 +122,24 @@
             background: #ef4444;
         }
 
-        .navigation {
-            display: flex;
-            gap: 10px;
-            padding: 15px 5%;
-            background: white;
-            border-bottom: 1px solid #e2e8f0;
-        }
-
-        .nav-btn {
-            padding: 11px 20px;
-            border: none;
-            border-radius: 8px;
-            background: #e2e8f0;
-            color: #334155;
-            cursor: pointer;
+        .status-text {
+            font-size: 13px;
             font-weight: 600;
-            font-size: 14px;
         }
 
-        .nav-btn.active {
-            background: #0891b2;
-            color: white;
+        .last-update {
+            color: #64748b;
+            font-size: 13px;
         }
 
-        .container {
-            width: 90%;
-            max-width: 1450px;
-            margin: 25px auto;
-        }
+        /* FILTER */
 
         .filter-panel {
             background: white;
-            padding: 20px;
             border-radius: 12px;
-            margin-bottom: 22px;
+            padding: 22px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            margin-bottom: 25px;
         }
 
         .filter-panel h2 {
@@ -120,7 +151,7 @@
             display: flex;
             align-items: end;
             flex-wrap: wrap;
-            gap: 12px;
+            gap: 15px;
         }
 
         .filter-group {
@@ -130,132 +161,135 @@
         }
 
         .filter-group label {
-            font-size: 12px;
-            color: #64748b;
+            font-size: 13px;
             font-weight: 600;
+            color: #475569;
         }
 
-        select,
         input[type="date"] {
-            padding: 10px 12px;
+            padding: 11px 13px;
             border: 1px solid #cbd5e1;
             border-radius: 7px;
-            min-width: 160px;
             font-size: 13px;
-            background: white;
+            min-width: 190px;
+            color: #334155;
         }
 
-        .btn {
-            border: none;
+        button {
             padding: 11px 17px;
+            border: none;
             border-radius: 7px;
             cursor: pointer;
             font-size: 13px;
             font-weight: 600;
-        }
-
-        .btn-apply {
-            background: #0891b2;
             color: white;
         }
 
-        .btn-reset {
-            background: #e2e8f0;
-            color: #334155;
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
         }
+
+        .btn-24 {
+            background: #0369a1;
+        }
+
+        .btn-date {
+            background: #0891b2;
+        }
+
+        .btn-reset {
+            background: #64748b;
+        }
+
+        .filter-info {
+            margin-top: 16px;
+            padding: 12px 14px;
+            border-radius: 7px;
+            background: #f0f9ff;
+            color: #075985;
+            font-size: 13px;
+        }
+
+        /* SUMMARY */
 
         .summary-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 15px;
             margin-bottom: 25px;
         }
 
         .summary-card {
             background: white;
-            padding: 19px;
-            border-radius: 11px;
+            border-radius: 10px;
+            padding: 17px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.04);
         }
 
         .summary-card p {
+            font-size: 12px;
             color: #64748b;
-            font-size: 13px;
             margin-bottom: 9px;
         }
 
         .summary-card h3 {
-            font-size: 21px;
+            font-size: 23px;
             color: #0f172a;
-            overflow-wrap: anywhere;
         }
 
-        .section-title {
-            margin: 28px 0 15px;
-        }
-
-        .section-title h2 {
-            font-size: 20px;
-            margin-bottom: 5px;
-        }
-
-        .section-title p {
-            font-size: 13px;
-            color: #64748b;
-        }
+        /* CHARTS */
 
         .chart-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 18px;
+            gap: 20px;
         }
 
         .chart-card {
             background: white;
-            padding: 19px;
+            padding: 20px;
             border-radius: 12px;
-            min-width: 0;
             box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            min-width: 0;
         }
 
-        .chart-card h3 {
-            font-size: 15px;
+        .chart-header {
+            margin-bottom: 18px;
+        }
+
+        .chart-header h3 {
+            font-size: 16px;
+            color: #0f172a;
             margin-bottom: 5px;
         }
 
-        .chart-card p {
-            color: #64748b;
+        .chart-header p {
             font-size: 12px;
-            margin-bottom: 15px;
+            color: #94a3b8;
         }
 
         .chart-container {
             position: relative;
-            height: 300px;
+            height: 280px;
             width: 100%;
-        }
-
-        .hidden {
-            display: none !important;
         }
 
         .empty-message {
             text-align: center;
-            padding: 30px;
-            color: #64748b;
-            background: white;
-            border-radius: 10px;
+            padding: 20px;
+            color: #94a3b8;
+            font-size: 13px;
         }
 
         footer {
             text-align: center;
             padding: 25px;
-            color: #64748b;
+            color: #94a3b8;
             font-size: 12px;
-            margin-top: 30px;
         }
 
-        @media (max-width: 850px) {
+        @media (max-width: 900px) {
             .chart-grid {
                 grid-template-columns: 1fr;
             }
@@ -276,30 +310,20 @@
 
             .filter-controls {
                 align-items: stretch;
-                flex-direction: column;
             }
 
             .filter-group,
-            select,
-            input[type="date"] {
-                width: 100%;
-            }
-
+            input[type="date"],
             .filter-controls button {
                 width: 100%;
             }
 
-            .navigation {
-                padding: 12px 3%;
-            }
-
-            .nav-btn {
-                flex: 1;
-                padding: 10px 8px;
+            .chart-card {
+                padding: 14px;
             }
 
             .chart-container {
-                height: 260px;
+                height: 250px;
             }
         }
     </style>
@@ -309,66 +333,79 @@
 
 <header>
     <h1>Environmental Monitoring Dashboard</h1>
-    <p>Historical Environmental Data Monitoring System</p>
-
-    <div class="status-bar">
-        <div class="status-indicator">
-            <span class="status-dot" id="statusDot"></span>
-            <span id="connectionStatus">Connecting to Firebase...</span>
-        </div>
-
-        <span id="lastUpdate">Last Update: Waiting for data...</span>
-    </div>
+    <p>Historical Weather and Water Quality Monitoring</p>
 </header>
 
-<nav class="navigation">
-    <button class="nav-btn active" id="airBtn"
-        onclick="showSection('air')">
-        Air Monitoring
-    </button>
-
-    <button class="nav-btn" id="waterBtn"
-        onclick="showSection('water')">
-        Water Monitoring
-    </button>
+<nav>
+    <a href="index.html">Realtime Monitoring</a>
+    <a href="grafik.html" class="active">Historical Graphs</a>
 </nav>
 
 <div class="container">
 
+    <!-- CONNECTION STATUS -->
+
+    <div class="status-panel">
+        <div class="status-left">
+            <span class="status-dot" id="statusDot"></span>
+            <span class="status-text" id="connectionStatus">
+                Connecting to Firebase...
+            </span>
+        </div>
+
+        <div class="last-update">
+            Last Update:
+            <strong id="lastUpdate">Waiting for data...</strong>
+        </div>
+    </div>
+
     <!-- FILTER -->
-    <section class="filter-panel">
-        <h2>Historical Data Filter</h2>
+
+    <div class="filter-panel">
+
+        <h2>Measurement Period</h2>
 
         <div class="filter-controls">
 
-            <div class="filter-group">
-                <label for="filterMode">Time Range</label>
-
-                <select id="filterMode">
-                    <option value="24hours">Last 24 Hours</option>
-                    <option value="date">Select Date</option>
-                    <option value="all">All Available Data</option>
-                </select>
-            </div>
-
-            <div class="filter-group" id="dateGroup">
-                <label for="selectedDate">Select Date</label>
-                <input type="date" id="selectedDate" disabled>
-            </div>
-
-            <button class="btn btn-apply" onclick="applyFilter()">
-                Apply Filter
+            <button class="btn-24" onclick="showLast24Hours()">
+                Last 24 Hours
             </button>
 
-            <button class="btn btn-reset" onclick="resetFilter()">
+            <div class="filter-group">
+                <label for="selectedDate">
+                    Select Measurement Date
+                </label>
+
+                <input
+                    type="date"
+                    id="selectedDate"
+                >
+            </div>
+
+            <button class="btn-date" onclick="showSelectedDate()">
+                Apply Date Filter
+            </button>
+
+            <button class="btn-reset" onclick="resetFilter()">
                 Reset
             </button>
 
         </div>
-    </section>
+
+        <div class="filter-info" id="filterInfo">
+            Showing measurements from the last 24 hours.
+        </div>
+
+    </div>
 
     <!-- SUMMARY -->
-    <section class="summary-grid">
+
+    <div class="section-title">
+        <h2>Measurement Summary</h2>
+        <p>Summary of the selected measurement period</p>
+    </div>
+
+    <div class="summary-grid">
 
         <div class="summary-card">
             <p>Total Measurements</p>
@@ -377,127 +414,129 @@
 
         <div class="summary-card">
             <p>First Measurement</p>
-            <h3 id="firstMeasurement">--</h3>
+            <h3 id="firstMeasurement" style="font-size:15px">--</h3>
         </div>
 
         <div class="summary-card">
             <p>Last Measurement</p>
-            <h3 id="lastMeasurement">--</h3>
+            <h3 id="lastMeasurement" style="font-size:15px">--</h3>
         </div>
 
-    </section>
+    </div>
 
-    <!-- AIR MONITORING -->
-    <section id="airSection">
+    <!-- AIR MONITORING GRAPHS -->
 
-        <div class="section-title">
-            <h2>Atmospheric Conditions</h2>
-            <p>Historical atmospheric measurement data</p>
-        </div>
+    <div class="section-title">
+        <h2>Air Monitoring Graphs</h2>
+        <p>Historical atmospheric measurement parameters</p>
+    </div>
 
-        <div class="chart-grid">
+    <div class="chart-grid">
 
-            <div class="chart-card">
+        <div class="chart-card">
+            <div class="chart-header">
                 <h3>Air Temperature</h3>
-                <p>Air temperature measurement (°C)</p>
-                <div class="chart-container">
-                    <canvas id="airTemperatureChart"></canvas>
-                </div>
+                <p>Unit: °C</p>
             </div>
+            <div class="chart-container">
+                <canvas id="airTemperatureChart"></canvas>
+            </div>
+        </div>
 
-            <div class="chart-card">
+        <div class="chart-card">
+            <div class="chart-header">
                 <h3>Air Humidity</h3>
-                <p>Air humidity measurement (%)</p>
-                <div class="chart-container">
-                    <canvas id="airHumidityChart"></canvas>
-                </div>
+                <p>Unit: %</p>
             </div>
+            <div class="chart-container">
+                <canvas id="airHumidityChart"></canvas>
+            </div>
+        </div>
 
-            <div class="chart-card">
+        <div class="chart-card">
+            <div class="chart-header">
                 <h3>Air Pressure</h3>
-                <p>Atmospheric pressure measurement (hPa)</p>
-                <div class="chart-container">
-                    <canvas id="airPressureChart"></canvas>
-                </div>
+                <p>Unit: hPa</p>
             </div>
+            <div class="chart-container">
+                <canvas id="airPressureChart"></canvas>
+            </div>
+        </div>
 
-            <div class="chart-card">
+        <div class="chart-card">
+            <div class="chart-header">
                 <h3>Wind Speed</h3>
-                <p>Wind speed measurement (m/s)</p>
-                <div class="chart-container">
-                    <canvas id="windSpeedChart"></canvas>
-                </div>
+                <p>Unit: m/s</p>
             </div>
-
+            <div class="chart-container">
+                <canvas id="windSpeedChart"></canvas>
+            </div>
         </div>
 
-    </section>
+    </div>
 
-    <!-- WATER MONITORING -->
-    <section id="waterSection" class="hidden">
+    <!-- WATER MONITORING GRAPHS -->
 
-        <div class="section-title">
-            <h2>Water Conditions</h2>
-            <p>Historical water measurement data</p>
-        </div>
+    <div class="section-title">
+        <h2>Water Monitoring Graphs</h2>
+        <p>Historical coastal water measurement parameters</p>
+    </div>
 
-        <div class="chart-grid">
+    <div class="chart-grid">
 
-            <div class="chart-card">
+        <div class="chart-card">
+            <div class="chart-header">
                 <h3>Water Temperature</h3>
-                <p>Water temperature measurement (°C)</p>
-                <div class="chart-container">
-                    <canvas id="waterTemperatureChart"></canvas>
-                </div>
+                <p>Unit: °C</p>
             </div>
-
-            <div class="chart-card">
-                <h3>Salinity</h3>
-                <p>Water salinity measurement (PSU)</p>
-                <div class="chart-container">
-                    <canvas id="salinityChart"></canvas>
-                </div>
+            <div class="chart-container">
+                <canvas id="waterTemperatureChart"></canvas>
             </div>
-
-            <div class="chart-card">
-                <h3>Sea Water Level</h3>
-                <p>Sea water level measurement (cm)</p>
-                <div class="chart-container">
-                    <canvas id="seaLevelChart"></canvas>
-                </div>
-            </div>
-
-            <div class="chart-card">
-                <h3>Sensor Distance</h3>
-                <p>Distance between sensor and water surface (cm)</p>
-                <div class="chart-container">
-                    <canvas id="sensorDistanceChart"></canvas>
-                </div>
-            </div>
-
         </div>
 
-    </section>
+        <div class="chart-card">
+            <div class="chart-header">
+                <h3>Salinity</h3>
+                <p>Unit: PSU</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="salinityChart"></canvas>
+            </div>
+        </div>
 
-    <div id="emptyMessage" class="empty-message hidden">
-        No measurement data available for the selected period.
+        <div class="chart-card">
+            <div class="chart-header">
+                <h3>Sea Water Level</h3>
+                <p>Unit: cm</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="waterLevelChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <div class="chart-header">
+                <h3>Sensor Distance</h3>
+                <p>Unit: cm</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="distanceChart"></canvas>
+            </div>
+        </div>
+
     </div>
 
 </div>
 
 <footer>
-    Environmental Monitoring System | Historical Data from Firebase
+    Environmental Monitoring System | Firebase Realtime Database
 </footer>
-
-<!-- FIREBASE -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
 <script>
 
-// ======================================================
+// ==========================================
 // FIREBASE CONFIGURATION
-// ======================================================
+// ==========================================
 
 const firebaseConfig = {
     apiKey: "AIzaSyCt2pkxO6vYpDXFHNqbFWmlMmS2JLlSjA",
@@ -516,95 +555,21 @@ const database = firebase.database();
 
 const historyRef = database.ref("cuaca/history");
 
-
-// ======================================================
+// ==========================================
 // GLOBAL VARIABLES
-// ======================================================
+// ==========================================
 
 let allRecords = [];
-let filteredRecords = [];
 
 let chartInstances = {};
 
+let currentFilter = "24hours";
+
 const SENSOR_HEIGHT_CM = 246;
 
-
-// ======================================================
-// CHART CONFIGURATION
-// ======================================================
-
-const chartDefinitions = [
-
-    {
-        id: "airTemperatureChart",
-        field: "airTemperature",
-        label: "Air Temperature",
-        unit: "°C",
-        color: "#0891b2"
-    },
-
-    {
-        id: "airHumidityChart",
-        field: "airHumidity",
-        label: "Air Humidity",
-        unit: "%",
-        color: "#2563eb"
-    },
-
-    {
-        id: "airPressureChart",
-        field: "airPressure",
-        label: "Air Pressure",
-        unit: "hPa",
-        color: "#16a34a"
-    },
-
-    {
-        id: "windSpeedChart",
-        field: "windSpeed",
-        label: "Wind Speed",
-        unit: "m/s",
-        color: "#9333ea"
-    },
-
-    {
-        id: "waterTemperatureChart",
-        field: "waterTemperature",
-        label: "Water Temperature",
-        unit: "°C",
-        color: "#ea580c"
-    },
-
-    {
-        id: "salinityChart",
-        field: "salinity",
-        label: "Salinity",
-        unit: "PSU",
-        color: "#0d9488"
-    },
-
-    {
-        id: "seaLevelChart",
-        field: "waterLevel",
-        label: "Sea Water Level",
-        unit: "cm",
-        color: "#0284c7"
-    },
-
-    {
-        id: "sensorDistanceChart",
-        field: "distance",
-        label: "Sensor Distance",
-        unit: "cm",
-        color: "#ca8a04"
-    }
-
-];
-
-
-// ======================================================
+// ==========================================
 // HELPER FUNCTIONS
-// ======================================================
+// ==========================================
 
 function getValue(data, keys) {
 
@@ -617,12 +582,10 @@ function getValue(data, keys) {
         ) {
             return data[key];
         }
-
     }
 
     return null;
 }
-
 
 function numberValue(value) {
 
@@ -639,44 +602,52 @@ function numberValue(value) {
     return Number.isFinite(result) ? result : null;
 }
 
+// ==========================================
+// DATE PARSING
+// ==========================================
 
-// ======================================================
-// PARSE TIMESTAMP
-// ======================================================
+function parseMeasurementDate(data) {
 
-function getRecordDate(data) {
-
-    const raw = getValue(data, [
+    const value = getValue(data, [
         "timestamp",
         "waktu",
         "time",
         "date",
         "created_at",
-        "datetime",
-        "tanggal"
+        "datetime"
     ]);
 
-    if (raw === null) {
+    if (value === null) {
         return null;
     }
 
     let date;
 
-    if (typeof raw === "number" || !isNaN(Number(raw))) {
+    if (typeof value === "number") {
 
-        const numeric = Number(raw);
-
-        // Unix timestamp in seconds or milliseconds
         date = new Date(
-            numeric < 1000000000000
-                ? numeric * 1000
-                : numeric
+            value < 1000000000000 ? value * 1000 : value
         );
 
     } else {
 
-        date = new Date(raw);
+        const textValue = String(value).trim();
 
+        if (/^\d{10,13}$/.test(textValue)) {
+
+            const numeric = Number(textValue);
+
+            date = new Date(
+                numeric < 1000000000000
+                    ? numeric * 1000
+                    : numeric
+            );
+
+        } else {
+
+            date = new Date(textValue);
+
+        }
     }
 
     if (isNaN(date.getTime())) {
@@ -686,135 +657,71 @@ function getRecordDate(data) {
     return date;
 }
 
+function formatDateTime(date) {
 
-// ======================================================
-// GET SENSOR VALUES
-// ======================================================
+    if (!date) return "--";
 
-function getAirTemperature(data) {
-
-    return numberValue(getValue(data, [
-        "suhu",
-        "suhu_udara",
-        "temperature",
-        "air_temperature"
-    ]));
-
+    return date.toLocaleString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+    });
 }
 
+// ==========================================
+// DISTANCE AND WATER LEVEL
+// ==========================================
 
-function getAirHumidity(data) {
+function getDistanceCm(data) {
 
-    return numberValue(getValue(data, [
-        "kelembapan",
-        "humidity",
-        "air_humidity"
-    ]));
-
-}
-
-
-function getAirPressure(data) {
-
-    return numberValue(getValue(data, [
-        "tekanan",
-        "tekanan_udara",
-        "pressure",
-        "air_pressure"
-    ]));
-
-}
-
-
-function getWindSpeed(data) {
-
-    return numberValue(getValue(data, [
-        "kecepatan_ms",
-        "kecepatan_angin",
-        "wind_speed",
-        "kecepatan"
-    ]));
-
-}
-
-
-function getWaterTemperature(data) {
-
-    return numberValue(getValue(data, [
-        "suhu_air",
-        "suhu_air_c",
-        "water_temperature",
-        "temperature_water"
-    ]));
-
-}
-
-
-function getSalinity(data) {
-
-    return numberValue(getValue(data, [
-        "salinitas_psu",
-        "salinitas",
-        "salinity"
-    ]));
-
-}
-
-
-// ======================================================
-// SENSOR DISTANCE
-// ======================================================
-
-function getSensorDistance(data) {
-
-    let distanceCm = numberValue(getValue(data, [
+    const distanceCm = getValue(data, [
         "jarak_cm",
         "distance_cm"
-    ]));
+    ]);
 
     if (distanceCm !== null) {
-        return distanceCm;
+        return numberValue(distanceCm);
     }
 
-    const distanceMeter = numberValue(getValue(data, [
+    const distanceMeter = getValue(data, [
         "jarak_meter",
         "distance_meter",
         "jarak",
         "distance"
-    ]));
+    ]);
 
     if (distanceMeter !== null) {
-        return distanceMeter * 100;
+
+        const meter = numberValue(distanceMeter);
+
+        return meter === null ? null : meter * 100;
     }
 
     return null;
 }
 
+function getWaterLevel(data) {
 
-// ======================================================
-// SEA WATER LEVEL
-// ======================================================
-
-function getSeaWaterLevel(data) {
-
-    const distance = getSensorDistance(data);
+    const distance = getDistanceCm(data);
 
     if (distance === null) {
         return null;
     }
 
-    // Sea level = 246 cm - sensor distance
     return SENSOR_HEIGHT_CM - distance;
 }
 
+// ==========================================
+// NORMALIZE FIREBASE RECORDS
+// ==========================================
 
-// ======================================================
-// NORMALIZE FIREBASE RECORD
-// ======================================================
+function normalizeRecord(data, key) {
 
-function normalizeRecord(key, data) {
-
-    const date = getRecordDate(data);
+    const date = parseMeasurementDate(data);
 
     if (!date) {
         return null;
@@ -826,149 +733,159 @@ function normalizeRecord(key, data) {
 
         date: date,
 
-        timestamp: date.getTime(),
+        airTemperature: numberValue(
+            getValue(data, [
+                "suhu",
+                "suhu_udara",
+                "temperature",
+                "air_temperature"
+            ])
+        ),
 
-        airTemperature: getAirTemperature(data),
+        airHumidity: numberValue(
+            getValue(data, [
+                "kelembapan",
+                "humidity",
+                "air_humidity"
+            ])
+        ),
 
-        airHumidity: getAirHumidity(data),
+        airPressure: numberValue(
+            getValue(data, [
+                "tekanan",
+                "pressure",
+                "tekanan_udara",
+                "air_pressure"
+            ])
+        ),
 
-        airPressure: getAirPressure(data),
+        windSpeed: numberValue(
+            getValue(data, [
+                "kecepatan_ms",
+                "kecepatan_angin",
+                "wind_speed",
+                "kecepatan"
+            ])
+        ),
 
-        windSpeed: getWindSpeed(data),
+        waterTemperature: numberValue(
+            getValue(data, [
+                "suhu_air",
+                "suhu_air_c",
+                "water_temperature",
+                "temperature_water"
+            ])
+        ),
 
-        waterTemperature: getWaterTemperature(data),
+        salinity: numberValue(
+            getValue(data, [
+                "salinitas_psu",
+                "salinitas",
+                "salinity"
+            ])
+        ),
 
-        salinity: getSalinity(data),
+        distance: getDistanceCm(data),
 
-        distance: getSensorDistance(data),
-
-        waterLevel: getSeaWaterLevel(data)
+        waterLevel: getWaterLevel(data)
 
     };
-
 }
 
+// ==========================================
+// FILTER DATA
+// ==========================================
 
-// ======================================================
-// FORMAT DATE
-// ======================================================
-
-function formatDateTime(date) {
-
-    if (!date) {
-        return "--";
-    }
-
-    return date.toLocaleString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: false
-    });
-
-}
-
-
-// ======================================================
-// FILTER CONTROL
-// ======================================================
-
-document.getElementById("filterMode").addEventListener(
-    "change",
-    function() {
-
-        const selectedMode = this.value;
-
-        const dateInput = document.getElementById("selectedDate");
-
-        dateInput.disabled = selectedMode !== "date";
-
-    }
-);
-
-
-function applyFilter() {
-
-    const mode = document.getElementById("filterMode").value;
-
-    const selectedDate = document.getElementById("selectedDate").value;
+function getFilteredRecords() {
 
     const now = new Date();
 
-    if (mode === "24hours") {
+    if (currentFilter === "24hours") {
 
-        const startTime = now.getTime() - (24 * 60 * 60 * 1000);
+        const twentyFourHoursAgo =
+            now.getTime() - (24 * 60 * 60 * 1000);
 
-        filteredRecords = allRecords.filter(record =>
-            record.timestamp >= startTime &&
-            record.timestamp <= now.getTime()
+        return allRecords.filter(record =>
+            record.date.getTime() >= twentyFourHoursAgo &&
+            record.date.getTime() <= now.getTime()
         );
 
     }
 
-    else if (mode === "date") {
+    if (currentFilter === "date") {
+
+        const selectedDate =
+            document.getElementById("selectedDate").value;
 
         if (!selectedDate) {
-            alert("Please select a date first.");
-            return;
+            return [];
         }
 
-        filteredRecords = allRecords.filter(record => {
+        const start = new Date(selectedDate + "T00:00:00");
+        const end = new Date(selectedDate + "T00:00:00");
 
-            const date = record.date;
+        end.setDate(end.getDate() + 1);
 
-            const recordDate =
-                date.getFullYear() + "-" +
-                String(date.getMonth() + 1).padStart(2, "0") + "-" +
-                String(date.getDate()).padStart(2, "0");
-
-            return recordDate === selectedDate;
-
-        });
-
+        return allRecords.filter(record =>
+            record.date >= start &&
+            record.date < end
+        );
     }
 
-    else {
+    return [];
+}
 
-        filteredRecords = [...allRecords];
+// ==========================================
+// UPDATE FILTER INFORMATION
+// ==========================================
 
+function updateFilterInfo(records) {
+
+    const info = document.getElementById("filterInfo");
+
+    if (currentFilter === "24hours") {
+
+        info.textContent =
+            "Showing all valid measurements from the last 24 hours.";
+
+    } else {
+
+        const selectedDate =
+            document.getElementById("selectedDate").value;
+
+        if (selectedDate) {
+
+            const date = new Date(selectedDate + "T00:00:00");
+
+            info.textContent =
+                "Showing measurements for " +
+                date.toLocaleDateString("en-GB", {
+                    day: "2-digit",
+                    month: "long",
+                    year: "numeric"
+                }) + ".";
+
+        }
     }
 
-    renderDashboard();
+    if (records.length === 0) {
 
+        info.textContent +=
+            " No measurement records found for this period.";
+
+    }
 }
 
-
-function resetFilter() {
-
-    document.getElementById("filterMode").value = "24hours";
-
-    document.getElementById("selectedDate").value = "";
-
-    document.getElementById("selectedDate").disabled = true;
-
-    applyFilter();
-
-}
-
-
-// ======================================================
-// UPDATE SUMMARY
-// ======================================================
+// ==========================================
+// SUMMARY
+// ==========================================
 
 function updateSummary(records) {
 
-    const sorted = [...records].sort(
-        (a, b) => a.timestamp - b.timestamp
-    );
-
     document.getElementById("totalMeasurements").textContent =
-        sorted.length.toLocaleString("en-US");
+        records.length;
 
-    if (sorted.length === 0) {
+    if (records.length === 0) {
 
         document.getElementById("firstMeasurement").textContent = "--";
 
@@ -977,126 +894,40 @@ function updateSummary(records) {
         return;
     }
 
+    const sorted = [...records].sort(
+        (a, b) => a.date - b.date
+    );
+
     document.getElementById("firstMeasurement").textContent =
         formatDateTime(sorted[0].date);
 
     document.getElementById("lastMeasurement").textContent =
         formatDateTime(sorted[sorted.length - 1].date);
-
 }
 
+// ==========================================
+// CHART CONFIGURATION
+// ==========================================
 
-// ======================================================
-// X AXIS CONFIGURATION
-// ======================================================
-
-function getXAxisConfiguration() {
-
-    return {
-
-        type: "time",
-
-        time: {
-
-            unit: "hour",
-
-            displayFormats: {
-                hour: "HH:mm"
-            }
-
-        },
-
-        title: {
-
-            display: true,
-
-            text: "Time (Hour)",
-
-            color: "#64748b",
-
-            font: {
-                size: 12
-            }
-
-        },
-
-        ticks: {
-
-            // Label tetap setiap 3 jam
-            stepSize: 3,
-
-            autoSkip: false,
-
-            maxRotation: 0,
-
-            minRotation: 0,
-
-            padding: 8,
-
-            font: {
-                size: 11
-            }
-
-        },
-
-        grid: {
-            color: "rgba(148,163,184,0.15)"
-        }
-
-    };
-
-}
-
-
-// ======================================================
-// CREATE LINE CHART
-// ======================================================
-
-function createLineChart(definition, records) {
-
-    const canvasId = definition.id;
+function createLineChart(canvasId, label, records, field, unit) {
 
     const canvas = document.getElementById(canvasId);
 
-    if (!canvas) {
-        return;
-    }
-
-    // Destroy previous chart
     if (chartInstances[canvasId]) {
-
         chartInstances[canvasId].destroy();
-
     }
 
-    // Sort records by measurement time
+    // Urutkan seluruh data berdasarkan waktu
     const sorted = [...records].sort(
-        (a, b) => a.timestamp - b.timestamp
+        (a, b) => a.date - b.date
     );
 
-    /*
-       All original measurement points are retained.
-
-       There is no hourly averaging.
-       There is no removal of measurements.
-       The X position uses the actual timestamp.
-    */
-
-    const chartData = sorted
-
-        .filter(record =>
-            record[definition.field] !== null &&
-            Number.isFinite(record[definition.field])
-        )
-
-        .map(record => ({
-
-            x: record.timestamp,
-
-            y: record[definition.field]
-
-        }));
-
+    // Tidak melakukan pengurangan atau rata-rata data
+    const validRecords = sorted.filter(
+        record =>
+            record[field] !== null &&
+            record[field] !== undefined
+    );
 
     chartInstances[canvasId] = new Chart(canvas, {
 
@@ -1104,39 +935,35 @@ function createLineChart(definition, records) {
 
         data: {
 
+            // Timestamp asli setiap pengukuran
+            labels: validRecords.map(record =>
+                record.date.getTime()
+            ),
+
             datasets: [{
 
-                label: definition.label,
+                label: label,
 
-                data: chartData,
+                data: validRecords.map(record =>
+                    record[field]
+                ),
 
-                borderColor: definition.color,
+                borderColor: "#0891b2",
 
-                backgroundColor: definition.color + "18",
+                backgroundColor: "rgba(8,145,178,0.12)",
 
                 borderWidth: 2,
 
-                // Display measurement points
-                pointRadius: 3,
+                // Titik tetap mewakili data pengukuran
+                pointRadius: 2,
 
-                pointHoverRadius: 6,
-
-                pointHitRadius: 8,
-
-                pointBackgroundColor: definition.color,
-
-                pointBorderColor: "#ffffff",
-
-                pointBorderWidth: 1,
+                pointHoverRadius: 5,
 
                 fill: true,
 
-                tension: 0.2,
+                tension: 0.25,
 
-                /*
-                   Connect lines when a measurement
-                   is missing between two timestamps.
-                */
+                // Hubungkan garis jika ada data yang terlewat
                 spanGaps: true
 
             }]
@@ -1149,55 +976,37 @@ function createLineChart(definition, records) {
 
             maintainAspectRatio: false,
 
-            animation: false,
-
             interaction: {
-
                 intersect: false,
-
-                mode: "nearest"
-
+                mode: "index"
             },
 
             plugins: {
 
                 legend: {
-
                     display: true,
-
-                    position: "top",
-
-                    labels: {
-                        usePointStyle: true
-                    }
-
+                    position: "top"
                 },
 
                 tooltip: {
 
-                    enabled: true,
-
                     callbacks: {
 
-                        title: function(items) {
+                        title: function(context) {
 
-                            if (!items.length) {
-                                return "";
-                            }
-
-                            return formatDateTime(
-                                new Date(items[0].parsed.x)
+                            const date = new Date(
+                                context[0].parsed.x
                             );
+
+                            return formatDateTime(date);
 
                         },
 
                         label: function(context) {
 
-                            return definition.label + ": " +
-
+                            return label + ": " +
                                 context.parsed.y.toFixed(2) +
-
-                                " " + definition.unit;
+                                " " + unit;
 
                         }
 
@@ -1209,7 +1018,47 @@ function createLineChart(definition, records) {
 
             scales: {
 
-                x: getXAxisConfiguration(),
+                x: {
+
+                    type: "time",
+
+                    time: {
+
+                        unit: "hour",
+
+                        stepSize: 3,
+
+                        displayFormats: {
+                            hour: "HH:mm"
+                        },
+
+                        tooltipFormat: "dd MMM yyyy HH:mm"
+
+                    },
+
+                    title: {
+
+                        display: true,
+
+                        text: "Measurement Time"
+
+                    },
+
+                    ticks: {
+
+                        stepSize: 3,
+
+                        maxRotation: 0,
+
+                        minRotation: 0,
+
+                        autoSkip: true,
+
+                        maxTicksLimit: 9
+
+                    }
+
+                },
 
                 y: {
 
@@ -1217,21 +1066,11 @@ function createLineChart(definition, records) {
 
                         display: true,
 
-                        text: definition.unit
+                        text: unit
 
                     },
 
-                    ticks: {
-
-                        precision: 2
-
-                    },
-
-                    grid: {
-
-                        color: "rgba(148,163,184,0.15)"
-
-                    }
+                    beginAtZero: false
 
                 }
 
@@ -1243,112 +1082,160 @@ function createLineChart(definition, records) {
 
 }
 
-
-// ======================================================
+// ==========================================
 // RENDER ALL CHARTS
-// ======================================================
+// ==========================================
 
-function renderAllCharts(records) {
+function renderAllCharts() {
 
-    chartDefinitions.forEach(definition => {
+    const records = getFilteredRecords();
 
-        createLineChart(definition, records);
+    updateFilterInfo(records);
 
-    });
+    updateSummary(records);
 
-}
+    // AIR MONITORING
 
+    createLineChart(
+        "airTemperatureChart",
+        "Air Temperature",
+        records,
+        "airTemperature",
+        "°C"
+    );
 
-// ======================================================
-// RENDER DASHBOARD
-// ======================================================
+    createLineChart(
+        "airHumidityChart",
+        "Air Humidity",
+        records,
+        "airHumidity",
+        "%"
+    );
 
-function renderDashboard() {
+    createLineChart(
+        "airPressureChart",
+        "Air Pressure",
+        records,
+        "airPressure",
+        "hPa"
+    );
 
-    updateSummary(filteredRecords);
+    createLineChart(
+        "windSpeedChart",
+        "Wind Speed",
+        records,
+        "windSpeed",
+        "m/s"
+    );
 
-    const emptyMessage = document.getElementById("emptyMessage");
+    // WATER MONITORING
 
-    if (filteredRecords.length === 0) {
+    createLineChart(
+        "waterTemperatureChart",
+        "Water Temperature",
+        records,
+        "waterTemperature",
+        "°C"
+    );
 
-        emptyMessage.classList.remove("hidden");
+    createLineChart(
+        "salinityChart",
+        "Salinity",
+        records,
+        "salinity",
+        "PSU"
+    );
 
-    } else {
+    createLineChart(
+        "waterLevelChart",
+        "Sea Water Level",
+        records,
+        "waterLevel",
+        "cm"
+    );
 
-        emptyMessage.classList.add("hidden");
-
-    }
-
-    renderAllCharts(filteredRecords);
-
-}
-
-
-// ======================================================
-// NAVIGATION
-// ======================================================
-
-function showSection(section) {
-
-    const airSection = document.getElementById("airSection");
-
-    const waterSection = document.getElementById("waterSection");
-
-    const airBtn = document.getElementById("airBtn");
-
-    const waterBtn = document.getElementById("waterBtn");
-
-
-    if (section === "air") {
-
-        airSection.classList.remove("hidden");
-
-        waterSection.classList.add("hidden");
-
-        airBtn.classList.add("active");
-
-        waterBtn.classList.remove("active");
-
-    }
-
-    else {
-
-        airSection.classList.add("hidden");
-
-        waterSection.classList.remove("hidden");
-
-        airBtn.classList.remove("active");
-
-        waterBtn.classList.add("active");
-
-    }
-
-    // Resize charts after changing section
-    setTimeout(() => {
-
-        Object.values(chartInstances).forEach(chart => {
-
-            chart.resize();
-
-        });
-
-    }, 100);
+    createLineChart(
+        "distanceChart",
+        "Sensor Distance",
+        records,
+        "distance",
+        "cm"
+    );
 
 }
 
+// ==========================================
+// FILTER BUTTONS
+// ==========================================
 
-// ======================================================
+function showLast24Hours() {
+
+    currentFilter = "24hours";
+
+    renderAllCharts();
+
+}
+
+function showSelectedDate() {
+
+    const selectedDate =
+        document.getElementById("selectedDate").value;
+
+    if (!selectedDate) {
+
+        alert("Please select a measurement date first.");
+
+        return;
+    }
+
+    currentFilter = "date";
+
+    renderAllCharts();
+
+}
+
+function resetFilter() {
+
+    document.getElementById("selectedDate").value = "";
+
+    currentFilter = "24hours";
+
+    renderAllCharts();
+
+}
+
+// ==========================================
+// DEFAULT DATE
+// ==========================================
+
+function setDefaultDate() {
+
+    const now = new Date();
+
+    const year = now.getFullYear();
+
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+
+    const day = String(now.getDate()).padStart(2, "0");
+
+    document.getElementById("selectedDate").value =
+        `${year}-${month}-${day}`;
+
+}
+
+// ==========================================
 // FIREBASE CONNECTION STATUS
-// ======================================================
+// ==========================================
 
 database.ref(".info/connected").on("value", snapshot => {
 
     const connected = snapshot.val();
 
-    const statusDot = document.getElementById("statusDot");
+    const statusText =
+        document.getElementById("connectionStatus");
 
-    const statusText = document.getElementById("connectionStatus");
-
+    const statusDot =
+        document.getElementById("statusDot");
 
     if (connected === true) {
 
@@ -1366,81 +1253,78 @@ database.ref(".info/connected").on("value", snapshot => {
 
 });
 
-
-// ======================================================
+// ==========================================
 // LOAD FIREBASE HISTORY
-// ======================================================
+// ==========================================
 
 historyRef.on("value", snapshot => {
 
     allRecords = [];
 
-    if (snapshot.exists()) {
+    if (!snapshot.exists()) {
 
-        snapshot.forEach(childSnapshot => {
+        document.getElementById("lastUpdate").textContent =
+            "No data available";
 
-            const data = childSnapshot.val();
+        renderAllCharts();
 
-            const key = childSnapshot.key;
-
-            const record = normalizeRecord(key, data);
-
-            if (record !== null) {
-
-                allRecords.push(record);
-
-            }
-
-        });
-
+        return;
     }
 
-    // Sort chronologically
-    allRecords.sort(
-        (a, b) => a.timestamp - b.timestamp
+    snapshot.forEach(childSnapshot => {
+
+        const data = childSnapshot.val();
+
+        if (!data || typeof data !== "object") {
+            return;
+        }
+
+        const record = normalizeRecord(
+            data,
+            childSnapshot.key
+        );
+
+        if (record) {
+            allRecords.push(record);
+        }
+
+    });
+
+    // Cari data terbaru berdasarkan timestamp
+    const latestRecord = allRecords.reduce(
+        (latest, record) =>
+            !latest || record.date > latest.date
+                ? record
+                : latest,
+        null
     );
 
-    // Update last update information
-    if (allRecords.length > 0) {
+    document.getElementById("lastUpdate").textContent =
+        latestRecord
+            ? formatDateTime(latestRecord.date)
+            : "No valid timestamp";
 
-        const latest = allRecords[allRecords.length - 1];
+    renderAllCharts();
 
-        document.getElementById("lastUpdate").textContent =
-            "Last Update: " + formatDateTime(latest.date);
-
-    } else {
-
-        document.getElementById("lastUpdate").textContent =
-            "Last Update: Waiting for data...";
-
-    }
-
-    // Reapply selected filter when Firebase changes
-    applyFilter();
-
-},
-
-error => {
+}, error => {
 
     console.error("Firebase error:", error);
 
     document.getElementById("connectionStatus").textContent =
-        "Firebase data loading error";
+        "Firebase data error";
 
     document.getElementById("statusDot").className =
         "status-dot offline";
 
 });
 
+// ==========================================
+// INITIALIZATION
+// ==========================================
 
-// ======================================================
-// INITIALIZE DASHBOARD
-// ======================================================
+setDefaultDate();
 
-document.getElementById("selectedDate").value =
-    new Date().toLocaleDateString("en-CA");
-
-applyFilter();
+showLast24Hours();
 
 </script>
 
