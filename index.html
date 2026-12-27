@@ -178,16 +178,26 @@
             border-left-color: #16a34a;
         }
 
-        .quality-good {
+        .quality-good,
+        .temperature-good {
             color: #16a34a;
         }
 
-        .quality-bad {
+        .quality-bad,
+        .temperature-bad {
             color: #dc2626;
         }
 
-        .quality-invalid {
+        .quality-invalid,
+        .temperature-invalid {
             color: #64748b;
+        }
+
+        /* Water temperature category */
+        .temperature-category {
+            font-size: 12px;
+            font-weight: 700;
+            margin-top: 8px;
         }
 
         .history-panel {
@@ -438,6 +448,10 @@
                 <span id="waterTemperature">--</span>
                 <span class="sensor-unit">°C</span>
             </div>
+            <p id="waterTemperatureCategory"
+               class="temperature-category temperature-invalid">
+                Waiting for data
+            </p>
         </div>
 
         <div class="sensor-card water">
@@ -486,11 +500,13 @@
             </div>
 
             <div class="button-group">
-                <button class="btn-excel" id="excelButton" onclick="exportExcel()" disabled>
+                <button class="btn-excel" id="excelButton"
+                        onclick="exportExcel()" disabled>
                     Download Excel
                 </button>
 
-                <button class="btn-csv" id="csvButton" onclick="exportCSV()" disabled>
+                <button class="btn-csv" id="csvButton"
+                        onclick="exportCSV()" disabled>
                     Download CSV
                 </button>
             </div>
@@ -672,6 +688,33 @@
         return {
             text: "Poor",
             className: "quality-bad"
+        };
+    }
+
+    // ==========================================
+    // WATER TEMPERATURE CATEGORY
+    // ==========================================
+
+    function getWaterTemperatureCategory(value) {
+        const temperature = numberValue(value);
+
+        if (temperature === null) {
+            return {
+                text: "Invalid Value",
+                className: "temperature-invalid"
+            };
+        }
+
+        if (temperature >= 28 && temperature <= 31) {
+            return {
+                text: "Good",
+                className: "temperature-good"
+            };
+        }
+
+        return {
+            text: "Bad",
+            className: "temperature-bad"
         };
     }
 
@@ -860,6 +903,19 @@
         document.getElementById("waterTemperature").textContent =
             formatNumber(measurement.waterTemperature);
 
+        // Update water temperature category
+        const temperatureCategory =
+            getWaterTemperatureCategory(measurement.waterTemperature);
+
+        const temperatureCategoryElement =
+            document.getElementById("waterTemperatureCategory");
+
+        temperatureCategoryElement.textContent =
+            temperatureCategory.text;
+
+        temperatureCategoryElement.className =
+            "temperature-category " + temperatureCategory.className;
+
         document.getElementById("salinity").textContent =
             formatNumber(measurement.salinity);
 
@@ -889,6 +945,7 @@
 
     function renderTable() {
         const tableBody = document.getElementById("historyTable");
+
         const searchValue = document
             .getElementById("searchInput")
             .value
@@ -988,7 +1045,6 @@
         const exportData = getExportData();
 
         const worksheet = XLSX.utils.json_to_sheet(exportData);
-
         const workbook = XLSX.utils.book_new();
 
         XLSX.utils.book_append_sheet(
@@ -1016,7 +1072,6 @@
         const exportData = getExportData();
 
         const worksheet = XLSX.utils.json_to_sheet(exportData);
-
         const csv = XLSX.utils.sheet_to_csv(worksheet);
 
         const blob = new Blob(
@@ -1025,7 +1080,6 @@
         );
 
         const url = URL.createObjectURL(blob);
-
         const link = document.createElement("a");
 
         link.href = url;
@@ -1077,8 +1131,18 @@
             `;
 
             document.getElementById("totalRecords").textContent = "0";
+
             document.getElementById("lastUpdate").textContent =
                 "No data available";
+
+            document.getElementById("waterTemperature").textContent = "--";
+
+            const temperatureCategoryElement =
+                document.getElementById("waterTemperatureCategory");
+
+            temperatureCategoryElement.textContent = "Invalid Value";
+            temperatureCategoryElement.className =
+                "temperature-category temperature-invalid";
 
             document.getElementById("excelButton").disabled = true;
             document.getElementById("csvButton").disabled = true;
@@ -1156,6 +1220,7 @@
 
         document.getElementById("csvButton").disabled =
             !hasRecords;
+
     }, error => {
         console.error("Firebase error:", error);
 
