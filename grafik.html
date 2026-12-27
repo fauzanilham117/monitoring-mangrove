@@ -1,0 +1,837 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Environmental Monitoring - Graphs</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background:
+        radial-gradient(circle at 10% 10%, #173b53 0, transparent 35%),
+        radial-gradient(circle at 90% 90%, #123b3b 0, transparent 35%),
+        #081522;
+    color: #eaf4fa;
+    min-height: 100vh;
+    padding: 25px;
+}
+
+.container {
+    max-width: 1400px;
+    margin: auto;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.brand h1 {
+    font-size: 27px;
+    letter-spacing: 1px;
+}
+
+.brand p {
+    color: #8faabb;
+    margin-top: 8px;
+    font-size: 13px;
+}
+
+.status {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 17px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 30px;
+    font-size: 12px;
+}
+
+.status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #f87171;
+}
+
+.status-dot.online {
+    background: #34d399;
+    box-shadow: 0 0 10px #34d399;
+}
+
+.navigation {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+}
+
+.nav-btn {
+    border: 1px solid rgba(255,255,255,0.12);
+    padding: 13px 25px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.06);
+    color: #9eb3c2;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    text-decoration: none;
+    transition: .25s;
+}
+
+.nav-btn.active,
+.nav-btn:hover {
+    background: #1b9aaa;
+    color: white;
+}
+
+.section-title {
+    margin-bottom: 20px;
+}
+
+.section-title h2 {
+    font-size: 22px;
+    margin-bottom: 7px;
+}
+
+.section-title p {
+    color: #8faabb;
+    font-size: 13px;
+}
+
+.charts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.chart-card {
+    background: rgba(255,255,255,0.055);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 17px;
+    padding: 22px;
+    min-width: 0;
+}
+
+.chart-card.full {
+    grid-column: 1 / -1;
+}
+
+.chart-heading {
+    margin-bottom: 20px;
+}
+
+.chart-heading h3 {
+    font-size: 16px;
+    margin-bottom: 7px;
+}
+
+.chart-heading p {
+    color: #8faabb;
+    font-size: 12px;
+}
+
+.chart-container {
+    position: relative;
+    height: 300px;
+    width: 100%;
+}
+
+.info-bar {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+    color: #8faabb;
+    font-size: 12px;
+}
+
+footer {
+    text-align: center;
+    color: #71899a;
+    font-size: 12px;
+    margin-top: 40px;
+    padding: 20px 0;
+}
+
+@media(max-width:800px) {
+    body {
+        padding: 16px;
+    }
+
+    .charts {
+        grid-template-columns: 1fr;
+    }
+
+    .chart-card.full {
+        grid-column: auto;
+    }
+
+    .brand h1 {
+        font-size: 21px;
+    }
+
+    .chart-container {
+        height: 260px;
+    }
+}
+
+@media(max-width:420px) {
+    .nav-btn {
+        flex: 1;
+        text-align: center;
+        padding: 12px 10px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <div class="brand">
+        <h1>ENVIRONMENTAL MONITORING</h1>
+        <p>Real-Time Water and Weather Monitoring System</p>
+    </div>
+
+    <div class="status">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="connectionStatus">Connecting to Firebase...</span>
+    </div>
+
+    <div class="status">
+        <span id="lastUpdate">Last Update: Waiting for data...</span>
+    </div>
+</header>
+
+<nav class="navigation">
+    <a href="index.html" class="nav-btn">☁ Air & Water Monitoring</a>
+    <a href="grafik.html" class="nav-btn active">📊 Monitoring Graphs</a>
+</nav>
+
+<section>
+
+    <div class="section-title">
+        <h2>Water Monitoring Graphs</h2>
+        <p>Historical water measurement data from Firebase Realtime Database</p>
+    </div>
+
+    <div class="charts">
+
+        <!-- SEA LEVEL -->
+        <div class="chart-card">
+
+            <div class="chart-heading">
+                <h3>Sea Level / Tide Height</h3>
+                <p>
+                    Calculated water level: 246 cm minus
+                    sensor-to-water distance
+                </p>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="seaLevelChart"></canvas>
+            </div>
+
+        </div>
+
+        <!-- SALINITY -->
+        <div class="chart-card">
+
+            <div class="chart-heading">
+                <h3>Water Salinity</h3>
+                <p>Salinity measurement over time</p>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="salinityChart"></canvas>
+            </div>
+
+        </div>
+
+        <!-- TEMPERATURE -->
+        <div class="chart-card full">
+
+            <div class="chart-heading">
+                <h3>Water Temperature</h3>
+                <p>Water temperature measurement over time</p>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="temperatureChart"></canvas>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="info-bar">
+        <span>Charts are automatically synchronized with Firebase</span>
+        <span id="dataCount">0 records</span>
+    </div>
+
+</section>
+
+<footer>
+    Environmental Monitoring System © 2026
+</footer>
+
+</div>
+
+<script>
+// ========================================
+// FIREBASE CONFIGURATION
+// ========================================
+
+const firebaseConfig = {
+    apiKey: "AIzaSyCt2pkxO6vYpDXFHNqbFWmlMmS2JLlSjA0",
+    authDomain: "arah-angin-76f91.firebaseapp.com",
+    databaseURL: "https://arah-angin-76f91-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "arah-angin-76f91",
+    storageBucket: "arah-angin-76f91.firebasestorage.app",
+    messagingSenderId: "937712967453",
+    appId: "1:937712967453:web:36e81a289fe2a33b694bf4",
+    measurementId: "G-YKXYC252NV"
+};
+
+if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+}
+
+const database = firebase.database();
+const historyRef = database.ref("cuaca/history");
+
+const SENSOR_HEIGHT_CM = 246;
+
+// ========================================
+// TIMESTAMP FUNCTIONS
+// ========================================
+
+function getTimestamp(item) {
+
+    const rawTime =
+        item.timestamp ??
+        item.waktu ??
+        item.time ??
+        item.date ??
+        item.created_at;
+
+    if (rawTime === undefined || rawTime === null || rawTime === "") {
+        return null;
+    }
+
+    let dateObj;
+
+    if (
+        typeof rawTime === "number" ||
+        /^\d+(\.\d+)?$/.test(String(rawTime))
+    ) {
+        const num = Number(rawTime);
+
+        dateObj = new Date(
+            num > 10000000000 ? num : num * 1000
+        );
+
+    } else {
+        dateObj = new Date(rawTime);
+    }
+
+    return isNaN(dateObj.getTime()) ? null : dateObj;
+}
+
+function formatTimestamp(item) {
+
+    const dateObj = getTimestamp(item);
+
+    if (!dateObj) {
+        return {
+            time: "--:--:--",
+            date: "Unknown date",
+            fullTime: "Timestamp unavailable"
+        };
+    }
+
+    return {
+
+        time: dateObj.toLocaleTimeString("en-GB", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit"
+        }),
+
+        date: dateObj.toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        }),
+
+        fullTime: dateObj.toLocaleString("en-GB", {
+            day: "2-digit",
+            month: "long",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit"
+        })
+    };
+}
+
+// ========================================
+// DATA FUNCTIONS
+// ========================================
+
+function numericValue(value) {
+
+    if (value === null || value === undefined || value === "") {
+        return null;
+    }
+
+    const number = Number(value);
+
+    return Number.isFinite(number) ? number : null;
+}
+
+function firstValidValue(data, fields) {
+
+    for (const field of fields) {
+
+        const value = numericValue(data[field]);
+
+        if (value !== null) return value;
+    }
+
+    return null;
+}
+
+// ========================================
+// WATER DISTANCE
+// ========================================
+
+function getWaterDistance(item) {
+
+    let distance = firstValidValue(
+        item,
+        ["jarak_meter", "distance_meter"]
+    );
+
+    if (distance === null) {
+
+        const cm = firstValidValue(
+            item,
+            ["jarak_cm", "distance_cm"]
+        );
+
+        if (cm !== null) {
+            distance = cm / 100;
+        }
+    }
+
+    return distance;
+}
+
+// ========================================
+// SEA LEVEL CALCULATION
+// ========================================
+
+function getSeaLevelCm(item) {
+
+    const distanceMeter = getWaterDistance(item);
+
+    if (distanceMeter === null) return null;
+
+    const distanceCm = distanceMeter * 100;
+
+    return SENSOR_HEIGHT_CM - distanceCm;
+}
+
+// ========================================
+// CHART CONFIGURATION
+// ========================================
+
+Chart.defaults.color = "#9eb3c2";
+Chart.defaults.font.family = "Arial";
+
+const commonOptions = {
+
+    responsive: true,
+
+    maintainAspectRatio: false,
+
+    animation: {
+        duration: 400
+    },
+
+    interaction: {
+        intersect: false,
+        mode: "index"
+    },
+
+    plugins: {
+
+        legend: {
+            display: true,
+            labels: {
+                color: "#eaf4fa"
+            }
+        },
+
+        tooltip: {
+
+            backgroundColor: "#102536",
+            titleColor: "#ffffff",
+            bodyColor: "#dcebf4",
+
+            borderColor: "rgba(255,255,255,0.15)",
+            borderWidth: 1
+        }
+    },
+
+    scales: {
+
+        x: {
+
+            grid: {
+                color: "rgba(255,255,255,0.06)"
+            },
+
+            ticks: {
+
+                maxTicksLimit: 10,
+                autoSkip: true,
+                maxRotation: 0,
+                minRotation: 0
+            },
+
+            title: {
+
+                display: true,
+
+                text: "Measurement Time and Date",
+
+                color: "#9eb3c2"
+            }
+        },
+
+        y: {
+
+            grid: {
+                color: "rgba(255,255,255,0.06)"
+            },
+
+            title: {
+                display: true,
+                text: "Measurement"
+            }
+        }
+    }
+};
+
+// ========================================
+// CREATE CHART
+// ========================================
+
+function createChart(canvasId, label, color, unit) {
+
+    return new Chart(
+        document.getElementById(canvasId),
+        {
+
+            type: "line",
+
+            data: {
+
+                labels: [],
+
+                datasets: [{
+
+                    label: label,
+
+                    data: [],
+
+                    borderColor: color,
+
+                    backgroundColor: color + "20",
+
+                    borderWidth: 2.5,
+
+                    pointRadius: 2.5,
+
+                    pointHoverRadius: 6,
+
+                    pointBackgroundColor: color,
+
+                    fill: true,
+
+                    tension: 0.25,
+
+                    spanGaps: false
+                }]
+            },
+
+            options: {
+
+                ...commonOptions,
+
+                scales: {
+
+                    ...commonOptions.scales,
+
+                    y: {
+
+                        ...commonOptions.scales.y,
+
+                        title: {
+                            display: true,
+                            text: unit
+                        }
+                    }
+                }
+            }
+        }
+    );
+}
+
+// ========================================
+// INITIALIZE CHARTS
+// ========================================
+
+const charts = {
+
+    seaLevel: createChart(
+        "seaLevelChart",
+        "Sea Level / Tide Height",
+        "#38bdf8",
+        "Water Level (cm)"
+    ),
+
+    salinity: createChart(
+        "salinityChart",
+        "Water Salinity",
+        "#34d399",
+        "Salinity (PSU)"
+    ),
+
+    temperature: createChart(
+        "temperatureChart",
+        "Water Temperature",
+        "#fbbf24",
+        "Temperature (°C)"
+    )
+};
+
+// ========================================
+// UPDATE CHART
+// ========================================
+
+function updateChart(chart, records, fieldName) {
+
+    // X-axis: time and date
+    chart.data.labels = records.map(item => {
+
+        const timestamp = formatTimestamp(item);
+
+        return [
+            timestamp.time,
+            timestamp.date
+        ];
+    });
+
+    // Y-axis: measurement values
+    chart.data.datasets[0].data = records.map(item => {
+
+        return item[fieldName];
+    });
+
+    chart.update("none");
+}
+
+// ========================================
+// UPDATE LAST UPDATE
+// ========================================
+
+function updateLastUpdate(item) {
+
+    const timestamp = formatTimestamp(item);
+
+    document.getElementById("lastUpdate").textContent =
+        "Last Update: " + timestamp.fullTime;
+}
+
+// ========================================
+// UPDATE DASHBOARD
+// ========================================
+
+function updateDashboard(snapshot) {
+
+    const records = [];
+
+    // Keep Firebase key iteration order.
+    // The last child is treated as the latest record.
+
+    snapshot.forEach(child => {
+
+        const value = child.val();
+
+        if (value && typeof value === "object") {
+
+            records.push({
+                key: child.key,
+                ...value
+            });
+        }
+    });
+
+    document.getElementById("dataCount").textContent =
+        records.length + " records";
+
+    if (records.length === 0) {
+
+        document.getElementById("lastUpdate").textContent =
+            "Last Update: No data";
+
+        Object.values(charts).forEach(chart => {
+
+            chart.data.labels = [];
+
+            chart.data.datasets[0].data = [];
+
+            chart.update("none");
+        });
+
+        return;
+    }
+
+    const latest = records[records.length - 1];
+
+    updateLastUpdate(latest);
+
+    // Only records with valid timestamps are displayed
+    // in the graphs.
+
+    const graphRecords = records
+
+        .filter(item => getTimestamp(item) !== null)
+
+        .map(item => ({
+
+            ...item,
+
+            seaLevel: getSeaLevelCm(item),
+
+            salinity: firstValidValue(
+                item,
+                ["salinitas_psu", "salinitas", "salinity"]
+            ),
+
+            temperature: firstValidValue(
+                item,
+                [
+                    "suhu_air",
+                    "suhu_air_c",
+                    "water_temperature"
+                ]
+            )
+        }));
+
+    // Update three charts
+
+    updateChart(
+        charts.seaLevel,
+        graphRecords,
+        "seaLevel"
+    );
+
+    updateChart(
+        charts.salinity,
+        graphRecords,
+        "salinity"
+    );
+
+    updateChart(
+        charts.temperature,
+        graphRecords,
+        "temperature"
+    );
+}
+
+// ========================================
+// FIREBASE REALTIME LISTENER
+// ========================================
+
+historyRef.on(
+
+    "value",
+
+    function(snapshot) {
+
+        updateDashboard(snapshot);
+    },
+
+    function(error) {
+
+        console.error("Firebase Error:", error);
+
+        document.getElementById("connectionStatus").textContent =
+            "Firebase Connection Error";
+
+        document.getElementById("statusDot")
+            .classList.remove("online");
+    }
+);
+
+// ========================================
+// CONNECTION STATUS
+// ========================================
+
+database.ref(".info/connected").on(
+    "value",
+    function(snapshot) {
+
+        const connected = snapshot.val() === true;
+
+        const status = document.getElementById("connectionStatus");
+
+        const dot = document.getElementById("statusDot");
+
+        if (connected) {
+
+            status.textContent = "Firebase Connected";
+
+            dot.classList.add("online");
+
+        } else {
+
+            status.textContent = "Firebase Disconnected";
+
+            dot.classList.remove("online");
+        }
+    }
+);
+
+console.log("Environmental Monitoring Graph Initialized");
+
+</script>
+
+</body>
+</html>
